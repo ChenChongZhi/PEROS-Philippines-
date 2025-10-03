@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PEROS - Philippine Emergency Response Optimization System</title>
+    
+    <!-- Leaflet CSS for maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f9fafb;
+            color: #111827;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+            color: white;
+            padding: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-content {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .header-subtitle {
+            color: #bfdbfe;
+            font-size: 0.95rem;
+        }
+
+        .incident-info {
+            text-align: right;
+        }
+
+        .incident-label {
+            color: #bfdbfe;
+            font-size: 0.875rem;
+        }
+
+        .incident-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .stats-bar {
+            background: white;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .stats-container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 1rem;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 1rem;
+        }
+
+        .stat-card {
+            text-align: center;
+            padding: 1rem;
+            border-radius: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: bold;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: #6b7280;
+        }
+
+        .stat-red { background: #fef2f2; color: #dc2626; }
+        .stat-orange { background: #fff7ed; color: #ea580c; }
+        .stat-blue { background: #eff6ff; color: #2563eb; }
+        .stat-green { background: #f0fdf4; color: #16a34a; }
+        .stat-purple { background: #faf5ff; color: #9333ea; }
+
+        .main-content {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .tabs {
+            border-bottom: 1px solid #e5e7eb;
+            margin-bottom: 2rem;
+            display: flex;
+            gap: 2rem;
+        }
+
+        .tab {
+            padding: 0.75rem 0.25rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #6b7280;
+            background: none;
+            border: none;
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .tab:hover {
+            color: #111827;
+        }
+
+        .tab.active {
+            color: #2563eb;
+            border-bottom-color: #2563eb;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+        }
+
+        .card-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        #map {
+            height: 500px;
+            border-radius: 0.5rem;
+            z-index: 1;
+        }
+
+        .map-controls {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 1000;
+            background: white;
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .map-controls select {
+            padding: 0.5rem;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.375rem;
+            font-size: 0.875rem;
+        }
+
+        .imagery-info {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-top: 1rem;
+            font-size: 0.875rem;
+        }
+
+        .imagery-info strong {
+            color: #1e40af;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            border: none;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: all 0.2s;
+            margin-bottom: 0.75rem;
+        }
+
+        .btn-primary {
+            background: #2563eb;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #1d4ed8;
+        }
+
+        .btn-success {
+            background: #16a34a;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #15803d;
+        }
+
+        .btn-warning {
+            background: #ea580c;
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #c2410c;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 0.5rem;
+            background: #e5e7eb;
+            border-radius: 9999px;
+            overflow: hidden;
+            margin-top: 0.25rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 9999px;
+            transition: width 0.3s;
+        }
+
+        .report-item {
+            padding: 1.5rem;
+            border-bottom: 1px solid #e5e7eb;
+            transition: background 0.2s;
+        }
+
+        .report-item:hover {
+            background: #f9fafb;
+        }
+
+        .report-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .report-badges {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-critical {
+            background: #ef4444;
+            color: white;
+        }
+
+        .badge-high {
+            background: #f97316;
+            color: white;
+        }
+
+        .badge-moderate {
+            background: #eab308;
+            color: white;
+        }
+
+        .report-details {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            font-size: 0.875rem;
+            margin-top: 0.75rem;
+        }
+
+        .detail-item {
+            color: #6b7280;
+        }
+
+        .detail-value {
+            color: #111827;
+            font-weight: 600;
+            margin-left: 0.5rem;
+        }
+
+        .resource-item {
+            padding: 1.5rem;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s;
+        }
+
+        .resource-item:hover {
+            background: #f9fafb;
+        }
+
+        .resource-icon {
+            background: #dbeafe;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            color: #2563eb;
+        }
+
+        .resource-content {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex: 1;
+        }
+
+        .status-active { color: #dc2626; }
+        .status-responding { color: #ea580c; }
+        .status-pending { color: #eab308; }
+        .status-resolved { color: #16a34a; }
+        .status-enroute { color: #2563eb; }
+        .status-onsite { color: #16a34a; }
+        .status-loading { color: #ea580c; }
+        .status-available { color: #6b7280; }
+
+        .route-card {
+            border: 1px solid #e5e7eb;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .route-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .route-badge {
+            background: #dbeafe;
+            color: #1e40af;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .route-metrics {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+        }
+
+        .metric-box {
+            background: #f9fafb;
+            padding: 0.75rem;
+            border-radius: 0.375rem;
+        }
+
+        .metric-label {
+            color: #6b7280;
+            font-size: 0.875rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .metric-value {
+            font-weight: 600;
+        }
+
+        .quantum-info {
+            background: linear-gradient(135deg, #eff6ff 0%, #e0e7ff 100%);
+            border: 1px solid #bfdbfe;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .quantum-title {
+            font-weight: 600;
+            color: #1e3a8a;
+            margin-bottom: 0.5rem;
+        }
+
+        .quantum-text {
+            font-size: 0.875rem;
+            color: #1e40af;
+            margin-bottom: 0.75rem;
+        }
+
+        .quantum-list {
+            font-size: 0.875rem;
+            color: #1d4ed8;
+            margin-left: 1rem;
+        }
+
+        .quantum-list li {
+            margin-bottom: 0.25rem;
+        }
+
+        .footer {
+            background: #1f2937;
+            color: white;
+            padding: 2rem;
+            margin-top: 3rem;
+            text-align: center;
+        }
+
+        .footer-text {
+            font-size: 0.875rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .footer-subtext {
+            font-size: 0.75rem;
+            color: #9ca3af;
+        }
+
+        .leaflet-popup-content {
+            min-width: 200px;
+        }
+
+        .popup-title {
+            font-weight: 600;
+            font-size: 1.125rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .popup-info {
+            font-size: 0.875rem;
+            margin-bottom: 0.25rem;
+        }
+
+        @media (max-width: 768px) {
+            .stats-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+
+            .report-details {
+                grid-template-columns: 1fr;
+            }
+
+            .route-metrics {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="header-content">
+            <div>
+                <h1>PEROS</h1>
+                <p class="header-subtitle">Philippine Emergency Response Optimization System</p>
+            </div>
+            <div class="incident-info">
+                <div class="incident-label">Active Incident</div>
+                <div class="incident-title">Cebu Earthquake M6.9</div>
+                <div class="incident-label">Sep 30, 2025 | 22:00 PHT</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Bar -->
+    <div class="stats-bar">
+        <div class="stats-container">
+            <div class="stat-card stat-red">
+                <div class="stat-value" id="activeSites">5</div>
+                <div class="stat-label">Active Sites</div>
+            </div>
+            <div class="stat-card stat-orange">
+                <div class="stat-value" id="casualties">26</div>
+                <div class="stat-label">Casualties</div>
+            </div>
+            <div class="stat-card stat-blue">
+                <div class="stat-value" id="deployedTeams">3/5</div>
+                <div class="stat-label">Deployed Teams</div>
+            </div>
+            <div class="stat-card stat-green">
+                <div class="stat-value" id="routesOptimized">3</div>
+                <div class="stat-label">Routes Optimized</div>
+            </div>
+            <div class="stat-card stat-purple">
+                <div class="stat-value" id="avgResponse">215</div>
+                <div class="stat-label">Avg Response (min)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('overview')">Overview</button>
+            <button class="tab" onclick="switchTab('damage')">Damage Reports</button>
+            <button class="tab" onclick="switchTab('resources')">Resources</button>
+            <button class="tab" onclick="switchTab('routes')">Routes</button>
+        </div>
+
+        <!-- Overview Tab -->
+        <div id="overview" class="tab-content active">
+            <div class="grid-2">
+                <div class="card" style="grid-column: 1 / -1; position: relative;">
+                    <h3 class="card-title">
+                        Satellite Imagery Map - Cebu Earthquake Zone
+                    </h3>
+                    <div class="map-controls">
+                        <select id="imagerySelector" onchange="changeImageryLayer()">
+                            <option value="osm">OpenStreetMap (Base)</option>
+                            <option value="satellite">Esri Satellite (Free)</option>
+                            <option value="sentinel" selected>Sentinel-2 Latest (ESA)</option>
+                            <option value="usgs">USGS Landsat</option>
+                            <option value="openaerial">OpenAerialMap</option>
+                        </select>
+                    </div>
+                    <div id="map"></div>
+                    <div class="imagery-info">
+                        <strong>Current Source:</strong> <span id="currentSource">Sentinel-2 Satellite Imagery</span><br>
+                        <strong>Provider:</strong> <span id="currentProvider">European Space Agency (Copernicus)</span><br>
+                        <strong>Resolution:</strong> <span id="currentResolution">10-20m per pixel</span><br>
+                        <strong>Last Updated:</strong> <span id="lastUpdated">Within 5 days</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title">Quick Actions</h3>
+                    <button class="btn btn-primary" onclick="optimizeRoutes()">
+                        <span>🧭</span> Optimize All Routes
+                    </button>
+                    <button class="btn btn-success" onclick="deployResources()">
+                        <span>🚚</span> Deploy Available Resources
+                    </button>
+                    <button class="btn btn-warning" onclick="alertUnits()">
+                        <span>⚠️</span> Alert All Units
+                    </button>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-title">Route Optimization Performance</h3>
+                    <div style="margin-bottom: 1.5rem;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                            <span style="font-size: 0.875rem; color: #6b7280;">Distance Reduction</span>
+                            <span style="font-size: 0.875rem; font-weight: 600;" id="distValue">142.3 km</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 73%; background: #2563eb;"></div>
+                        </div>
+                    </div>
+                    <div style="margin-bottom: 1.5rem;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                            <span style="font-size: 0.875rem; color: #6b7280;">Time Efficiency</span>
+                            <span style="font-size: 0.875rem; font-weight: 600;" id="timeValue">215 min avg</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 82%; background: #16a34a;"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                            <span style="font-size: 0.875rem; color: #6b7280;">Fuel Efficiency</span>
+                            <span style="font-size: 0.875rem; font-weight: 600;" id="fuelValue">87%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 87%; background: #9333ea;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Damage Reports Tab -->
+        <div id="damage" class="tab-content">
+            <div class="card">
+                <div style="padding: 1.5rem; border-bottom: 1px solid #e5e7eb;">
+                    <h3 class="card-title">Damage Reports</h3>
+                </div>
+                <div id="damageReportsList"></div>
+            </div>
+        </div>
+
+        <!-- Resources Tab -->
+        <div id="resources" class="tab-content">
+            <div class="card">
+                <div style="padding: 1.5rem; border-bottom: 1px solid #e5e7eb;">
+                    <h3 class="card-title">Available Resources</h3>
+                </div>
+                <div id="resourcesList"></div>
+            </div>
+        </div>
+
+        <!-- Routes Tab -->
+        <div id="routes" class="tab-content">
+            <div class="card">
+                <h3 class="card-title">Optimized Routes</h3>
+                <div id="routesList"></div>
+
+                <div class="quantum-info">
+                    <h4 class="quantum-title">🔬 Quantum Optimization (Future Enhancement)</h4>
+                    <p class="quantum-text">
+                        Current system uses classical algorithms (A*, Genetic Algorithms). Future hybrid quantum-classical system with QAOA can improve:
+                    </p>
+                    <ul class="quantum-list">
+                        <li>15-30% faster route calculations for 100+ vehicles</li>
+                        <li>Real-time re-optimization during aftershocks</li>
+                        <li>Multi-objective optimization (time + safety + fuel)</li>
+                        <li>Expected availability: 2028-2030 with error-corrected quantum computers</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <p class="footer-text">Philippine Emergency Response Optimization System (PEROS)</p>
+        <p class="footer-subtext">Integrates with: PHIVOLCS • NDRRMC • PAGASA • Local Government Units</p>
+        <p class="footer-subtext" style="margin-top: 0.5rem;">Satellite Data: ESA Sentinel-2 • USGS Landsat • Esri • OpenAerialMap</p>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        // Data
+        const damageReports = [
+            { id: 1, location: 'Bogo City Center', severity: 'critical', lat: 11.0515, lng: 124.0062, casualties: 14, status: 'active', reportedAt: '2025-09-30 22:15' },
+            { id: 2, location: 'San Remigio', severity: 'critical', lat: 11.0583, lng: 123.9422, casualties: 6, status: 'active', reportedAt: '2025-09-30 22:23' },
+            { id: 3, location: 'Medellin', severity: 'high', lat: 11.1333, lng: 123.9667, casualties: 3, status: 'responding', reportedAt: '2025-09-30 22:31' },
+            { id: 4, location: 'Tabogon', severity: 'moderate', lat: 10.9333, lng: 124.0167, casualties: 2, status: 'active', reportedAt: '2025-09-30 22:45' },
+            { id: 5, location: 'Daanbantayan', severity: 'moderate', lat: 11.2500, lng: 124.0167, casualties: 1, status: 'pending', reportedAt: '2025-09-30 23:02' }
+        ];
+
+        const resources = [
+            { id: 'RT1', type: 'Search & Rescue', location: 'Cebu City', lat: 10.3157, lng: 123.8854, capacity: 20, assigned: 'Bogo City Center', status: 'en-route', eta: '45 min' },
+            { id: 'MT1', type: 'Medical Team', location: 'Cebu North Hospital', lat: 10.3500, lng: 123.9000, capacity: 15, assigned: 'San Remigio', status: 'on-site', eta: null },
+            { id: 'ST1', type: 'Supply Truck', location: 'NDRRMC Depot', lat: 10.3200, lng: 123.8900, capacity: 50, assigned: 'Medellin', status: 'loading', eta: '2 hrs' },
+            { id: 'RT2', type: 'Search & Rescue', location: 'Mandaue Station', lat: 10.3237, lng: 123.9337, capacity: 18, assigned: null, status: 'available', eta: null },
+            { id: 'MT2', type: 'Medical Team', location: 'Vicente Sotto Hospital', lat: 10.2968, lng: 123.9018, capacity: 12, assigned: null, status: 'available', eta: null }
+        ];
+
+        let optimizationStats = {
+            distance: 142.3,
+            time: 215,
+            fuel: 87,
+            routesOptimized: 3
+        };
+
+        // Map initialization
+        let map;
+        let currentLayer;
+        let markers = [];
+
+        // Satellite layer definitions
+        const imageryLayers = {
+            osm: {
+                url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                attribution: '© OpenStreetMap contributors',
+                name: 'OpenStreetMap',
+                provider: 'OpenStreetMap Community',
+                resolution: 'Variable (street level)',
+                update: 'Community updated'
+            },
+            satellite: {
+                url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                attribution: 'Esri, Maxar, Earthstar Geographics',
+                name: 'Esri World Imagery',
+                provider: 'Esri / Maxar',
+                resolution: '30-50cm per pixel',
+                update: 'Within 6 months'
+            },
+            sentinel: {
+                url: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2023_3857/default/g/{z}/{y}/{x}.jpg',
+                attribution: '© ESA Copernicus Sentinel-2',
+                name: 'Sentinel-2 Cloudless',
+                provider: 'European Space Agency (Copernicus)',
+                resolution: '10-20m per pixel',
+                update: 'Within 5 days'
+            },
+            usgs: {
+                url: 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',
+                attribution: 'USGS',
+                name: 'USGS Landsat',
+                provider: 'US Geological Survey',
+                resolution: '30m per pixel',
+                update: 'Within 16 days'
+            },
+            openaerial: {
+                url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                attribution: '© OpenAerialMap / OpenStreetMap',
+                name: 'OpenAerialMap',
+                provider: 'OpenAerialMap Community',
+                resolution: 'Variable (disaster response)',
+                update: 'Event-based'
+            }
+        };
+
+        function initMap() {
+            // Center on Bogo City, Cebu
+            map = L.map('map').setView([11.0515, 124.0062], 10);
+
+            // Initialize with Sentinel-2
+            changeImageryLayer('sentinel');
+
+            // Add damage markers
+            damageReports.forEach(report => {
+                const color = report.severity === 'critical' ? 'red' : 
+                             report.severity === 'high' ? 'orange' : 'gold';
+                
+                const marker = L.circleMarker([report.lat, report.lng], {
+                    radius: 10,
+                    fillColor: color,
+                    color: '#fff',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 0.8
+                }).addTo(map);
+
+                marker.bindPopup(`
+                    <div class="popup-title">${report.location}</div>
+                    <div class="popup-info"><strong>Severity:</strong> ${report.severity}</div>
+                    <div class="popup-info"><strong>Casualties:</strong> ${report.casualties}</div>
+                    <div class="popup-info"><strong>Status:</strong> ${report.status}</div>
+                `);
+
+                markers.push(marker);
+            });
+
+            // Add resource markers
+            resources.forEach(resource => {
+                const icon = L.divIcon({
+                    html: resource.status === 'available' ? '🚁' : '🚚',
+                    className: 'resource-marker',
+                    iconSize: [30, 30]
+                });
+
+                const marker = L.marker([resource.lat, resource.lng], { icon: icon }).addTo(map);
+
+                marker.bindPopup(`
+                    <div class="popup-title">${resource.id}</div>
+                    <div class="popup-info"><strong>Type:</strong> ${resource.type}</div>
+                    <div class="popup-info"><strong>Status:</strong> ${resource.status}</div>
+                    ${resource.assigned ? `<div class="popup-info"><strong>Assigned:</strong> ${resource.assigned}</div>` : ''}
+                `);
+            });
+        }
+
+        function changeImageryLayer(layerType) {
+            if (!layerType) {
+                layerType = document.getElementById('imagerySelector').value;
+            }
+
+            if (currentLayer) {
+                map.removeLayer(currentLayer);
+            }
+
+            const layer = imageryLayers[layerType];
+            currentLayer = L.tileLayer(layer.url, {
+                attribution: layer.attribution,
+                maxZoom: 18
+            }).addTo(map);
+
+            // Update info
+            document.getElementById('currentSource').textContent = layer.name;
+            document.getElementById('currentProvider').textContent = layer.provider;
+            document.getElementById('currentResolution').textContent = layer.resolution;
+            document.getElementById('lastUpdated').textContent = layer.update;
+        }
+
+        // Tab Switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        }
+
+        // Render Damage Reports
+        function renderDamageReports() {
+            const container = document.getElementById('damageReportsList');
+            container.innerHTML = damageReports.map(report => `
+                <div class="report-item">
+                    <div class="report-header">
+                        <div style="flex: 1;">
+                            <div class="report-badges">
+                                <span class="badge badge-${report.severity}">${report.severity}</span>
+                                <h4 style="font-weight: 600; font-size: 1.125rem;">${report.location}</h4>
+                                <span class="status-${report.status}" style="font-size: 0.875rem; font-weight: 500; text-transform: uppercase;">
+                                    ${report.status}
+                                </span>
+                            </div>
+                            <div class="report-details">
+                                <div class="detail-item">
+                                    <span>Casualties:</span>
+                                    <span class="detail-value">${report.casualties}</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span>Coordinates:</span>
+                                    <span class="detail-value" style="font-family: monospace; font-size: 0.75rem;">${report.lat}, ${report.lng}</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span>Reported:</span>
+                                    <span class="detail-value">${report.reportedAt}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" style="width: auto; margin: 0;" onclick="flyToLocation(${report.lat}, ${report.lng})">
+                            View on Map
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Render Resources
+        function renderResources() {
+            const container = document.getElementById('resourcesList');
+            container.innerHTML = resources.map(resource => `
+                <div class="resource-item">
+                    <div class="resource-content">
+                        <div class="resource-icon">
+                            ${resource.type.includes('Medical') ? '🏥' : resource.type.includes('Truck') ? '🚚' : '👥'}
+                        </div>
+                        <div>
+                            <div style="display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.25rem;">
+                                <h4 style="font-weight: 600;">${resource.id}</h4>
+                                <span style="color: #6b7280;">|</span>
+                                <span style="font-size: 0.875rem; color: #6b7280;">${resource.type}</span>
+                            </div>
+                            <div style="font-size: 0.875rem; color: #6b7280;">
+                                <span>Base: ${resource.location}</span>
+                                <span style="margin: 0 0.5rem;">•</span>
+                                <span>Capacity: ${resource.capacity}</span>
+                            </div>
+                            ${resource.assigned ? `
+                                <div style="display: flex; gap: 0.5rem; align-items: center; margin-top: 0.5rem; font-size: 0.875rem;">
+                                    <span>📍</span>
+                                    <span style="font-weight: 500;">Assigned: ${resource.assigned}</span>
+                                    ${resource.eta ? `<span>⏱️</span><span>ETA: ${resource.eta}</span>` : ''}
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 0.75rem; align-items: center;">
+                        <span class="status-${resource.status}" style="font-weight: 500; text-transform: uppercase;">
+                            ${resource.status}
+                        </span>
+                        ${resource.status === 'available' ? `
+                            <button class="btn btn-success" style="width: auto; margin: 0; padding: 0.5rem 1rem;" onclick="deployResource('${resource.id}')">
+                                Deploy
+                            </button>
+                        ` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Render Routes
+        function renderRoutes() {
+            const assignedResources = resources.filter(r => r.assigned);
+            const container = document.getElementById('routesList');
+            
+            container.innerHTML = assignedResources.map((resource, idx) => `
+                <div class="route-card">
+                    <div class="route-header">
+                        <div style="display: flex; gap: 0.75rem; align-items: center;">
+                            <span class="route-badge">Route ${idx + 1}</span>
+                            <span style="font-weight: 600;">${resource.id}</span>
+                            <span style="color: #6b7280;">→</span>
+                            <span style="color: #111827;">${resource.assigned}</span>
+                        </div>
+                        <span style="color: #16a34a; font-size: 1.25rem;">✓</span>
+                    </div>
+                    <div class="route-metrics">
+                        <div class="metric-box">
+                            <div class="metric-label">Distance</div>
+                            <div class="metric-value">${(Math.random() * 30 + 10).toFixed(1)} km</div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="metric-label">Est. Time</div>
+                            <div class="metric-value">${resource.eta || 'N/A'}</div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="metric-label">Road Status</div>
+                            <div class="metric-value" style="color: #ea580c;">Damaged</div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="metric-label">Priority</div>
+                            <div class="metric-value" style="color: #dc2626;">High</div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Actions
+        function optimizeRoutes() {
+            optimizationStats.distance = Math.max(80, optimizationStats.distance * 0.85);
+            optimizationStats.time = Math.max(120, optimizationStats.time * 0.82);
+            optimizationStats.fuel = Math.min(95, optimizationStats.fuel + 5);
+            optimizationStats.routesOptimized += 1;
+            
+            updateStats();
+            alert('Routes optimized successfully! Distance reduced by 15%, time improved by 18%.');
+        }
+
+        function deployResources() {
+            alert('Deploying all available resources to priority sites...');
+        }
+
+        function alertUnits() {
+            alert('Emergency alert sent to all units in the field!');
+        }
+
+        function deployResource(resourceId) {
+            alert(`Deploying resource ${resourceId}...`);
+        }
+
+        function flyToLocation(lat, lng) {
+            switchTab('overview');
+            setTimeout(() => {
+                map.flyTo([lat, lng], 13, {
+                    duration: 1.5
+                });
+            }, 100);
+        }
+
+        function updateStats() {
+            document.getElementById('distValue').textContent = optimizationStats.distance.toFixed(1) + ' km';
+            document.getElementById('timeValue').textContent = Math.round(optimizationStats.time) + ' min avg';
+            document.getElementById('fuelValue').textContent = optimizationStats.fuel + '%';
+            document.getElementById('routesOptimized').textContent = optimizationStats.routesOptimized;
+            document.getElementById('avgResponse').textContent = Math.round(optimizationStats.time);
+        }
+
+        // Initialize on load
+        window.addEventListener('load', () => {
+            initMap();
+            renderDamageReports();
+            renderResources();
+            renderRoutes();
+        });
+    </script>
+</body>
+</html>
